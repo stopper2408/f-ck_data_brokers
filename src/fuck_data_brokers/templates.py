@@ -116,6 +116,17 @@ def local_reply(profile, request, kind):
     return optouts.filled(body, clock.day(request['sent_at']) + ' (' + request['ref'] + ')')
 
 
+FIRST_PARTY_STATEMENT = 'This is my own request about my own personal information.'
+
+
+def opening_paragraph(profile, law):
+    return ' '.join(filter(None, [
+        'I am ' + profile['name'].rstrip('.') + '.',
+        laws.residency_statement(profile.get('place'), law),
+        FIRST_PARTY_STATEMENT,
+    ]))
+
+
 def first_letter(profile, broker, law, ref, everything=None):
     """`everything` is None for a broker, True or False for a platform (all of it, or leave the account alone), and 'tel'
     for your own phone company."""
@@ -130,7 +141,7 @@ def first_letter(profile, broker, law, ref, everything=None):
     subject = (broker.get('request_subject') or laws.LAW_NAME[law] + ' from ' + profile['name']) + ' [' + ref + ']'
     body = '\n\n'.join([
         'To the privacy contact at ' + broker['name'] + ',',
-        'I am ' + profile['name'] + '. This is my own request about my own personal information.',
+        opening_paragraph(profile, law),
         laws.request_text(law),
         tel_keep(broker) if everything == 'tel' else BROKER_ASK if everything is None else APP_ALL if everything else APP_KEEP,
         'Details, provided only so that you can locate my records:\n' + '\n'.join(details(profile)),
@@ -235,7 +246,11 @@ def form_text(profile, law, ref, key=''):
                 'and keep your personal identity number out of this tool.')
     if key.startswith('tel-'):
         return TEL_FORM + ' Reference ' + ref + '. ' + profile['name']
-    return laws.request_text(law) + ' Please locate only records matching me; do not affect people who share my name. Reference ' + ref + '. ' + profile['name']
+    return ' '.join(filter(None, [
+        laws.residency_statement(profile.get('place'), law),
+        laws.request_text(law),
+        'Please locate only records matching me; do not affect people who share my name. Reference ' + ref + '. ' + profile['name'],
+    ]))
 
 
 ID_WALL = 'Your web form will not accept this request without a government identity document, which I do not agree to provide. This letter is my request, made in writing to the address you publish for privacy matters.'

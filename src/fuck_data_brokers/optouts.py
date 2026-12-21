@@ -29,34 +29,39 @@ REQUESTS = {
         'zh-Hant': (
             '根據香港《個人資料（私隱）條例》（第486章）第35G及35L條，無論我過往是否曾經同意，'
             '現要求貴機構立即停止使用我的個人資料作直接促銷，並停止向其他人提供我的資料作直接促銷。'
-            '如曾為此目的提供我的資料，請以書面通知每一位接收者停止使用該等資料作直接促銷。請免費辦理。',
+            '如曾為此目的提供我的資料，請以書面通知每一位接收者停止使用該等資料作直接促銷。請免費辦理。'
+            '我亦撤回過往就促銷或其他非豁免用途而使用或提供我個人資料所給予的任何訂明同意或其他同意。',
             '另請按貴機構的私隱政策移除載有我個人資料的公開條目，並刪除已無需要保留的促銷及名錄資料。'
             '如須保留拒收紀錄，請只保留避免再次促銷所需的最少資料。這項移除要求與上述拒收直銷訊息的要求分開處理。'),
         'en': (
             'Under sections 35G and 35L of Hong Kong’s Personal Data (Privacy) Ordinance (Cap. 486), regardless of any past consent, '
             'please stop using my personal data for direct marketing immediately and stop providing it to anyone else for direct marketing. '
-            'Please notify every past recipient in writing to stop using the data for that purpose. Please do this free of charge.',
+            'Please notify every past recipient in writing to stop using the data for that purpose. Please do this free of charge. '
+            'I withdraw any prescribed consent or other consent I may have previously given to the use or provision of my personal data for marketing or other non-exempt purposes.',
             'Separately, under your privacy policy, please remove my public listing and erase marketing or directory data you no longer need. '
             'Keep only the minimum opt-out record needed to avoid future marketing. Please act on the marketing objection independently of this removal request.'),
     },
     'mo': {
         'zh-Hant': (
             '依據澳門第8/2005號法律《個人資料保護法》第十二條第二款，我反對貴機構為直接促銷或其他形式的商業考察而處理我的個人資料。'
-            '我亦反對貴機構為直接促銷而將我的個人資料通告第三人，或為第三人的利益作此用途。請免費辦理並停止有關促銷。',
+            '我亦反對貴機構為直接促銷而將我的個人資料通告第三人，或為第三人的利益作此用途。請免費辦理並停止有關促銷。'
+            '我亦撤回過往就處理我個人資料可能給予的任何同意。',
             '如有關資料的處理不符合該法律的規定，尤其是資料不完整或不準確，請依第十一條第一款（四）項按情況刪除、封存或更正。'
             '如曾向第三人通告該等資料，請按同款（五）項的規定，在適用範圍內通知有關第三人。另請移除不再需要的公開名錄資料。'),
         'pt': (
             'Nos termos do n.º 2 do artigo 12.º da Lei n.º 8/2005 de Macau (Lei da Protecção de Dados Pessoais), '
             'oponho-me ao tratamento dos meus dados pessoais para fins de marketing directo ou de qualquer outra forma de prospecção comercial. '
             'Oponho-me também à comunicação dos meus dados a terceiros ou à sua utilização por conta de terceiros para esses fins. '
-            'Peço que cessem esses contactos e dêem seguimento à minha oposição sem encargos.',
+            'Peço que cessem esses contactos e dêem seguimento à minha oposição sem encargos. '
+            'Retiro igualmente qualquer consentimento que possa ter dado anteriormente para o tratamento dos meus dados pessoais.',
             'Se o tratamento não respeitar a lei, nomeadamente por os dados estarem incompletos ou inexactos, solicito o seu apagamento, bloqueio ou rectificação, '
             'consoante o caso, ao abrigo da alínea 4) do n.º 1 do artigo 11.º. Peço ainda que notifiquem os terceiros a quem tenham comunicado esses dados, '
             'nos termos e com as ressalvas da alínea 5) do mesmo número. Solicito também que retirem dos directórios públicos os dados que já não sejam necessários.'),
         'en': (
             'Under Article 12(2) of Macao’s Law No. 8/2005 on personal data protection, I object to processing of my personal data for direct marketing '
             'or other commercial prospecting. I also object to disclosure to third parties or use on their behalf for those purposes. '
-            'Please stop these contacts and honour my objection free of charge.',
+            'Please stop these contacts and honour my objection free of charge. '
+            'I also withdraw any consent I may have previously given to the processing of my personal data.',
             'If the processing fails to comply with the law, including because the data is incomplete or inaccurate, please erase, block or correct the data '
             'as appropriate under Article 11(1)(4). Please notify prior recipients as required by Article 11(1)(5), subject to its exceptions. '
             'I also ask you to remove any unnecessary public directory listing.'),
@@ -64,14 +69,16 @@ REQUESTS = {
     'tw': {
         'zh-Hant': (
             '本人拒絕接受行銷。依臺灣《個人資料保護法》第20條第2項，請貴單位立即停止利用本人的個人資料行銷。'
-            '請一併停止為行銷目的將本人的資料提供給其他業者。',
+            '請一併停止為行銷目的將本人的資料提供給其他業者。'
+            '本人亦撤回先前就處理或利用本人個人資料所給予的任何同意。',
             '另依第3條及第11條，如蒐集資料的特定目的已消失或期限已屆滿，除有法定例外外，請刪除相關資料，或停止處理或利用。'
             '如有違法蒐集、處理或利用的情形，請刪除或停止相關的蒐集、處理或利用。'
             '請依第13條就第11條的請求於受理後30日內作成准駁決定。必要時得延長至多30日，並請以書面通知延長理由。'
             '請立即停止行銷，無須等待上述決定。'),
         'en': (
             'I refuse marketing. Under Article 20(2) of Taiwan’s Personal Data Protection Act, please immediately stop using my personal data for marketing. '
-            'I also ask you to stop providing my data to others for marketing.',
+            'I also ask you to stop providing my data to others for marketing. '
+            'I also withdraw any consent I may have previously given to the processing of my personal data.',
             'Under Articles 3 and 11, please erase my data or stop processing or using it if the original purpose has ended or the retention period has expired, '
             'subject to statutory exceptions. For unlawful collection, processing or use, please delete the data or stop the unlawful activity. '
             'Under Article 13, please decide the Article 11 request within 30 days of acceptance. If necessary you may extend this by up to 30 days with written reasons. '

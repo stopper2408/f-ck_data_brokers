@@ -3,10 +3,11 @@
 import datetime
 import email
 import email.policy
+import re
 from pathlib import Path
 from unittest import mock
 
-from fuck_data_brokers import laws, person, replies, roster, templates, tracker
+from fuck_data_brokers import laws, optouts, person, regions, replies, roster, templates, tracker
 
 from .support import FdbCase
 
@@ -738,3 +739,128 @@ class LetterTests(FdbCase):
         self.assertIn('Data protection complaint', laws.REGULATOR['uk_gdpr'][1], 'since the Data (Use and Access) Act the ICO asks for the complaint made to the company')
         for address in ('oipc.ab.ca', 'oipc.bc.ca'):
             self.assertIn(address, laws.REGULATOR['pipeda'][1], 'the provincial Acts apply when the information never left Alberta or British Columbia')
+
+    def test_dynamic_residency_statement_covers_every_place_and_fallbacks(self):
+        expected = {
+            'uk': 'I am a UK resident.',
+            'eu': 'I am an EU/EEA resident.',
+            'california': 'I am a resident of California.',
+            'us_other': 'I am a US resident.',
+            'canada_other': 'I am a resident of Canada.',
+            'quebec': 'I am a resident of Quebec, Canada.',
+            'dominican_republic': 'I am a resident of the Dominican Republic.',
+            'philippines': 'I am a resident of the Philippines.',
+            'bahamas': 'I am a resident of the Bahamas.',
+            'spain': 'I am a resident of Spain.',
+            'austria': 'I am a resident of Austria.',
+            'belize': 'I am a resident of Belize.',
+            'other': '',
+        }
+        for place, sentence in expected.items():
+            with self.subTest(place=place):
+                self.assertEqual(laws.residency_statement(place), sentence)
+        self.assertEqual(laws.residency_statement(None, 'uk_gdpr'), 'I am a UK resident.')
+        self.assertEqual(laws.residency_statement('', 'ccpa'), 'I am a resident of California.')
+        self.assertEqual(laws.residency_statement(None, 'policy'), '')
+        self.assertEqual(laws.residency_statement('unknown_place'), '')
+        self.assertEqual(laws.residency_statement('unknown_place', 'ccpa'), '')
+        self.assertEqual(laws.residency_statement(None, None), '')
+
+        broker = {'name': 'Example Broker', 'email': 'privacy@broker.example.com'}
+        for place, (_, law) in laws.PLACES.items():
+            if place in regions.PLACES:
+                continue
+            with self.subTest(letter_place=place):
+                profile = {'name': 'Avery Exampleton', 'email': 'avery@example.com', 'place': place}
+                _, body = templates.first_letter(profile, broker, law, 'req-test1234')
+                opening = body.split('\n\n')[1]
+                self.assertEqual(opening, templates.opening_paragraph(profile, law))
+                self.assertIn('This is my own request about my own personal information.', opening)
+                self.assertNotIn('  ', opening)
+                self.assertNotIn('..', opening)
+                self.assertNotIn(' .', opening)
+                self.assertLessEqual(body.count('I am a resident of'), 1)
+                self.assertNotIn('I live in India', body)
+                residency = laws.residency_statement(place, law)
+                form = templates.form_text(profile, law, 'req-test1234')
+                self.assertNotIn('  ', form)
+                if place == 'other':
+                    self.assertEqual(opening, 'I am Avery Exampleton. This is my own request about my own personal information.')
+                else:
+                    self.assertTrue(residency.startswith('I am '))
+                    self.assertIn(residency, opening)
+                    self.assertTrue(form.startswith(residency + ' '))
+
+        jr_profile = {'name': 'Avery Exampleton Jr.', 'email': 'avery@example.com', 'place': 'uk'}
+        self.assertEqual(
+            templates.opening_paragraph(jr_profile, 'uk_gdpr'),
+            'I am Avery Exampleton Jr. I am a UK resident. This is my own request about my own personal information.',
+        )
+
+        no_place_profile = {'name': 'Avery Exampleton', 'email': 'avery@example.com'}
+        _, uk_body = templates.first_letter(no_place_profile, broker, 'uk_gdpr', 'req-test1234')
+        self.assertIn('I am Avery Exampleton. I am a UK resident. This is my own request about my own personal information.', uk_body)
+        _, policy_body = templates.first_letter(no_place_profile, broker, 'policy', 'req-test1234')
+        self.assertIn('I am Avery Exampleton. This is my own request about my own personal information.', policy_body)
+
+        india_start = int(datetime.datetime(2027, 5, 12, 18, 30, tzinfo=datetime.timezone.utc).timestamp())
+        with mock.patch.object(laws.clock, 'now', return_value=india_start - 1):
+            india_req = self.sent_request('india')
+            self.assertIn('I am a resident of India.', india_req['body'].split('\n\n')[1])
+            self.assertNotIn('I live in India', india_req['body'])
+            self.assertIn('I am a resident of India.', templates.form_text(self.state['profile'], india_req['law'], india_req['ref']))
+
+        paraguay_start = int(datetime.datetime(2027, 11, 27, 3, tzinfo=datetime.timezone.utc).timestamp())
+        with mock.patch.object(laws.clock, 'now', return_value=paraguay_start - 1):
+            self.assertEqual(laws.residency_statement('paraguay', 'policy'), 'I am a resident of Paraguay.')
+
+        move_state = {'profile': None, 'brokers': {}, 'requests': {}}
+        person.set_profile(move_state, 'Avery Exampleton', 'avery@example.com', '', '', '', 'california')
+        roster.add_broker(move_state, 'Example Broker', 'privacy@broker.example.com')
+        draft = tracker.prepare(move_state)[0]
+        self.assertIn('I am a resident of California.', draft['body'])
+        person.set_profile(move_state, 'Avery Exampleton', 'avery@example.com', '', '', '', 'uk')
+        tracker.redraft(move_state)
+        self.assertIn('I am a UK resident.', move_state['requests'][draft['ref']]['body'])
+        self.assertNotIn('I am a resident of California.', move_state['requests'][draft['ref']]['body'])
+
+    def test_every_law_explicitly_withdraws_consent(self):
+        consent_pattern = re.compile(r'(?:withdraw|revoke)\b.{0,80}\b(?:consent|authori[sz]ation)', re.I)
+        for law, text in laws.LAW_TEXT.items():
+            with self.subTest(law=law):
+                self.assertRegex(text, consent_pattern)
+                self.assertNotRegex(text, r'I also [^.]*\.\s*I also ')
+        for law in ('ccpa', 'tipa', 'us_other', 'quebec', 'nz_privacy', 'policy'):
+            with self.subTest(personal_info_law=law):
+                self.assertNotIn('processing of my personal data', laws.LAW_TEXT[law])
+        for law in ('uk_gdpr', 'gdpr', 'es_gdpr', 'at_gdpr'):
+            with self.subTest(gdpr_law=law):
+                text = laws.LAW_TEXT[law]
+                self.assertIn('Article 7(3)', text)
+                self.assertIn('Article 17(1)(b)', text)
+                self.assertIn(laws.CONSENT_WITHDRAWAL['gdpr'], text)
+                self.assertLess(text.index(laws.CONSENT_WITHDRAWAL['gdpr']), text.index('Article 19'))
+        us_state_laws = [
+            'njdpa', 'vcdpa', 'mncdpa', 'ndpa', 'nh_507h', 'ocpa', 'dpdpa', 'mcdpa', 'icdpa',
+            'tx_541', 'ucpa', 'in_cdp', 'ky_cdpa', 'modpa', 'ri_dtppa', 'cpa', 'ctdpa', 'tipa',
+        ]
+        applicability = re.compile(r'The (?:Act|chapter|article|law) applies|Since 1 July 2026')
+        for law in us_state_laws:
+            with self.subTest(us_law=law):
+                text = laws.LAW_TEXT[law]
+                self.assertLess(text.index('withdraw any consent'), applicability.search(text).start())
+        turkish, english = laws.LAW_TEXT['kvkk'].split('\n\nIn English: ', 1)
+        self.assertIn('açık rızayı da geri alıyorum', turkish)
+        self.assertLess(turkish.index('açık rızayı da geri alıyorum'), turkish.index('13 üncü maddesinin'))
+        self.assertIn('explicit consent', english)
+        self.assertLess(english.index('explicit consent'), english.index('Article 13(2)'))
+        for code, pattern in (('hk', r'撤回|withdraw'), ('mo', r'撤回|Retiro|withdraw'), ('tw', r'撤回|withdraw')):
+            for lang, paragraphs in optouts.REQUESTS[code].items():
+                with self.subTest(optout_code=code, lang=lang):
+                    self.assertRegex(paragraphs[0], pattern)
+        india_start = int(datetime.datetime(2027, 5, 12, 18, 30, tzinfo=datetime.timezone.utc).timestamp())
+        with mock.patch.object(laws.clock, 'now', return_value=india_start - 1):
+            self.assertRegex(laws.request_text('dpdp'), consent_pattern)
+        montenegro_switch = int(datetime.datetime(2027, 3, 18, 23, tzinfo=datetime.timezone.utc).timestamp())
+        with mock.patch.object(laws.clock, 'now', return_value=montenegro_switch):
+            self.assertRegex(laws.request_text('me_pdpl'), consent_pattern)
