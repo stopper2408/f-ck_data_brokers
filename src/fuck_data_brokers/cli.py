@@ -8,7 +8,7 @@ from contextlib import contextmanager, suppress
 from collections.abc import Iterator, Sequence
 from typing import Any
 
-from . import commands, errors, kinds, mcp_server, menu, prompts, regions, registry, replies, roster, simplelogin, storage, tracker
+from . import commands, errors, kinds, mcp_server, menu, prompts, regions, registry, replies, roster, simplelogin, storage, tracker, web
 from .shapes import State
 
 
@@ -71,6 +71,9 @@ COMMANDS: list[tuple[str, str, list[tuple[str, dict[str, Any]]]]] = [
     ('update', 'which version this is, and how to get a newer one; it changes nothing itself', []),
     ('password', 'is a password of yours in a known leak? only 5 characters of its fingerprint leave your computer', []),
     ('status', 'where things stand', []), ('more', 'free privacy steps and links for brokers that use browser or device IDs', []), ('mcp', 'run as an MCP server for your AI', []),
+    ('ui', 'open the local web interface in your browser', [
+        ('--port', dict(type=whole_number, default=0, help='localhost port to listen on (default: random available port)')),
+        ('--no-browser', dict(action='store_true', help='start the local server without opening a browser tab'))]),
 ]
 
 
@@ -122,6 +125,8 @@ def run_cli(argv: Sequence[str] | None = None) -> int | None:
             reconfigure(errors='replace')
     if args.command != 'mcp':  # it reads the bytes itself
         prompts.read_pipes_as_utf8()
+    if args.command == 'ui':
+        return commands.attempt(lambda: web.serve(port=args.port, open_browser=not args.no_browser))
     if args.command in (None, 'mcp', 'update-list'):
         return menu.menu() if not args.command else mcp_server.mcp_serve() if args.command == 'mcp' else commands.do_update_list(args)
     if args.command in ('update', 'password'):  # touch no state
